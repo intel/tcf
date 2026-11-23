@@ -2687,6 +2687,91 @@ def password_get(domain, user, password):
       - *ENV:DOMAIN* (or *ENV:DOMAIN*) will read the password from
         an environment variable called DOMAIN_PASSWORD
 
+      - *CREDFILE:NAME* (or *CREDFILE=NAME*) will read the password
+        from a credential file called *NAME* in the directory pointed
+        to by environment variable *CREDENTIALS_DIRECTORY*.
+
+        This is intended for use with systemd service credentials
+        ("systemd credentials"), where systemd exposes credentials to
+        the service in a private credentials directory and sets
+        *CREDENTIALS_DIRECTORY* for the service process.
+
+        This mode is systemd-specific. It raises:
+
+        - *RuntimeError* if *CREDENTIALS_DIRECTORY* is not defined
+        - *FileNotFoundError* if the credentials directory does not exist
+        - *FileNotFoundError* if the requested credential file does not exist
+
+        References:
+
+        - systemd credential concepts:
+          https://systemd.io/CREDENTIALS/
+        - official man pages:
+          https://www.freedesktop.org/software/systemd/man/systemd.exec.html
+          https://www.freedesktop.org/software/systemd/man/systemd-creds.html
+          https://www.freedesktop.org/software/systemd/man/systemd-run.html
+
+        Practical blog-style overviews:
+
+        - https://smallstep.com/blog/systemd-creds-hardware-protected-secrets/
+        - https://www.redhat.com/en/blog/new-systemd-features-rhel-10
+
+        Example enrollment into a service-scoped credentials source
+        directory (administrator-managed, pre-systemd load source)
+        (note we use SOMESECRETID as a consistent name for the filename
+        and the label)::
+
+          $ install -d -m 0700 /etc/credentials/SERVICENAME
+          $ sudo systemd-creds encrypt \
+              --name=SOMESECRETID \
+              - \
+              /etc/credentials/SERVICENAME/SOMESECRETID
+          <type the secret in the stdin, then Ctrl-D>
+
+        Now */etc/credentials/SERVICENAME/SOMESECRETID* is a file
+        containing the secret, encrypted with a key that is
+        hardware-protected and only available to the service process
+        running under systemd with credentials support enabled. The
+        goods to decrypt the are in the system's TPM and thus the
+        crypted file is safe even if the system is compromised, eg, the
+        disk is stolen (if TPM is set properly, see doc above).
+
+        You can view the secret with::
+
+          $ sudo systemd-creds decrypt \
+              --name=SOMESECRETID \
+              /etc/credentials/SERVICENAME/SOMESECRETID
+          <the secret is printed to stdout>
+
+        You can then ask systemd to load those credentials::
+
+          [Service]
+          LoadCredential=SOMESECRETID:/etc/credentials/SERVICENAME/SOMESECRETID
+          ...
+          ExecStart=/usr/bin/my-service
+
+
+        Or add to an existing unit:
+
+          $ mkdir -p /etc/systemd/system/ttbd.service.d
+
+          $ tee /etc/systemd/system/ttbd.service.d/credentials.conf <<'EOF'
+          [Service]
+          LoadCredentialEncrypted=SOMESECRETID:/etc/credentials/SERVICENAME/SOMESECRETID
+          LoadCredentialEncrypted=SOMESECRETID2:/etc/credentials/SERVICENAME/SOMESECRETID2
+          EOF
+
+          $ systemctl daemon-reload
+          $ systemctl restart ttbd.service
+
+        Then configuration can use:
+
+        >>> password = "CREDFILE:SOMESECRETID"
+
+        Note this mode only works when launched by systemd with
+        credentials support enabled for the unit.
+
+
       Note that using the colon notation *FILE:PATH* can make some URL
       parsing not work, hence you can default to using =
 
@@ -2790,6 +2875,36 @@ def password_get(domain, user, password):
         return _env_get(domain)
     elif password == "ENV":
         return _env_get(domain)
+
+    # Load from systemd credentials directory? CREDENTIALS_DIRECTORY/NAME
+    def _credfile_get(cred_name):
+        if not cred_name:
+            raise ValueError("commonl.password_get(): empty credential file name")
+        if not re.match(r"^[-\._a-zA-Z0-9]+$", cred_name):
+            raise ValueError(
+                "commonl.password_get(): invalid credential file"
+                f" name '{cred_name}'; only [-\._a-zA-Z0-9] allowed")
+        credentials_directory = os.getenv("CREDENTIALS_DIRECTORY")
+        if credentials_directory is None:
+            raise RuntimeError(
+                "commonl.password_get(): CREDENTIALS_DIRECTORY is not defined; "
+                "CREDFILE requires running under systemd credentials context")
+        if not os.path.isdir(credentials_directory):
+            raise FileNotFoundError(
+                f"{credentials_directory}: credentials directory does not exist")
+        filename = os.path.join(credentials_directory, cred_name)
+        if not os.path.isfile(filename):
+            raise FileNotFoundError(f"{filename}: credential file not found")
+        with open(filename) as f:
+            return f.read().strip()
+
+    if password.startswith("CREDFILE:"):
+        _, cred_name = password.split(":", 1)
+        return _credfile_get(cred_name)
+    if password.startswith("CREDFILE="):
+        _, cred_name = password.split("=", 1)
+        return _credfile_get(cred_name)
+
 
     return password			# passthough, no special handling
 
