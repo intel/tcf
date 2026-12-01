@@ -2059,6 +2059,12 @@ def sheet_update(runid_raw):
         'Total Testcases Found': doc.get('total_tcs', 0),
         'Total Testcases Scheduled': doc.get('total', 0),
         'Total Testcases Ran': doc.get('total_ran', 0),
+        # we make this empty notes cell so that we can add notes to
+        # the runid in the google sheet that can be charted It's
+        # called ZZ Notes so that it sorts is at the end of the
+        # columns table and doesn't get in the way of the other
+        # columns and existing charts
+        'ZZ Notes': '',
     }
     sheet_update_key_value(runid_pretty, spr_record, "_Summary per run")
 
