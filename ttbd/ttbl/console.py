@@ -1243,11 +1243,12 @@ class serial_pc(ttbl.power.socat_pc, generic_c):
         self.kws['crtscts'] = target.property_get(
             f"instrumentation.{self.upid_index}.crtscts",
             self.crtscts)
-        if self.kws['crtscts'] not in ( "0", "1" ):
+        if self.kws['crtscts'] not in ( 0, 1 ):
             raise RuntimeError(
                 f"CONFIG-BUG? {component}/on: crtscts property"
                 f" instrumentation.{self.upid_index}.crtscts"
-                f" is not 0 or 1: {self.kws['crtscts']}")
+                f" is not [int] 0 or 1: [{type(self.kws['crtscts'])}]"
+                f" {self.kws['crtscts']}")
 
         ttbl.power.socat_pc.on(self, target, component)
         generation_set(target, component)
