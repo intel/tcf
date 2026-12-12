@@ -347,7 +347,10 @@ verb 1
         if openvpn_host == None or openvpn_port == None:
             raise RuntimeError(
                 f"{target.id}.{iface_name}.{component}: CONFIG-BUG? can't"
-                f" configure OpenVPN endpoint -> {openvpn_host=} {openvpn_port=}")
+                f" configure OpenVPN endpoint ->"
+                f" {openvpn_host=}:{openvpn_port=}"
+                f" {self.openvpn_host=}:{self.openvpn_port=}"
+            )
 
         target.property_set(f"interfaces.{iface_name}.{component}.openvpn_host",
                             openvpn_host)
