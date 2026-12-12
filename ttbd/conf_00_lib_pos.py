@@ -20,7 +20,10 @@ import ttbl
 import ttbl.dhcp
 import ttbl.dnsmasq
 import ttbl.qemu
+import ttbl.network
 import ttbl.rsync
+
+
 
 def nw_indexes(nw_name):
     """Return the network indexes that correspond to a one or two letter
@@ -859,7 +862,8 @@ def target_qemu_pos_add(target_name,
                         extra_cmdline = "",
                         ram_megs = 3072,
                         kwargs_pos_setup = None,
-                        tags_extra = None):
+                        tags_extra = None,
+                        nic_bridge: str = None):
     """Add a QEMU virtual machine capable of booting over Provisioning OS.
 
     This target supports one or more serial consoles, a graphics
@@ -974,6 +978,30 @@ def target_qemu_pos_add(target_name,
       add to the target.
 
       FIXME: link to tags spec
+
+
+    :param str nic_bridge: (optional; default *None*) name of the bridge
+      to which the QEMU virtual machine will be connected.
+
+      This allows to connect the Virtual Machine to the network to
+      which a local network interface is connected. This is useful for
+      example to connect the virtual machine to a local network with a
+      DHCP server.
+
+      The following values are recognized:
+
+      - *default*: the network interface that carries the default
+        route at the time of turning on
+
+      - MAC address of a network interface in the system, which will be
+        used to find the interface to connect to.
+
+      - name of a network interface in the system, which will be used to
+        connect to.
+
+      A power rail :class:`ttbl.networl.macvtap_c` component called
+      *nic_bridge* is created; when powered on it creates a MACVTAP
+      bridge to the interface; QEMU then uses that for networking.
 
     **Notes**
 
@@ -1104,10 +1132,19 @@ def target_qemu_pos_add(target_name,
         consolel.append(( console, console_pc ))
 
     cmdline += extra_cmdline.split()
-    qemu_pc = ttbl.qemu.pc(qemu_cmdline = cmdline)
+    if nic_bridge:
+        ifname_macvtap = ttbl.network.ifname_safe_make(f"{target.id}-{nic_bridge}")
+    else:
+        ifname_macvtap = None
+    qemu_pc = ttbl.qemu.pc(qemu_cmdline = cmdline, nic_bridge = ifname_macvtap)
 
     # The QEMU object exposes a power control interface to start/stop
     power_rail = []
+    if nic_bridge:
+        power_rail.append((
+            "nic_bridge",
+            ttbl.network.macvtap_c(nic_bridge, ifname_macvtap)
+        ))
     if nw_name:			# got networking?
         power_rail.append(( "tuntap-" + nw_name, ttbl.qemu.network_tap_pc() ))
     power_rail.append(( "AC", qemu_pc ))

@@ -276,6 +276,30 @@ class pc(ttbl.power.daemon_c,
       *virtio-net-pci*. Note this argument is passed to QEMU's
       *-device*, so only those names will be valid.
 
+    :param str nic_bridge: (optional) name of a network interface in
+      the system to use for bridging QEMU for networking.
+
+      This allows to connect the Virtual Machine to the network to
+      which a local network interface is connected. This is useful for
+      example to connect the virtual machine to a local network with a
+      DHCP server.
+
+      The following values are recognized:
+
+      - *default*: the network interface that carries the default
+        route at the time of turning on
+
+      - MAC address of a network interface in the system, which will be
+        used to find the interface to connect to.
+
+      - name of a network interface in the system, which will be used to
+        connect to.
+
+      This is usually paired with a a power rail
+      :class:`ttbl.networl.macvtap_c` component called *nic_bridge*;
+      when powered on it creates a MACVTAP bridge to the interface;
+      QEMU then uses that for networking.
+
     **General design notes**
 
     - the driver will add command line to create a QMP access socket
@@ -400,7 +424,8 @@ class pc(ttbl.power.daemon_c,
 
     """
 
-    def __init__(self, qemu_cmdline, nic_model = "virtio-net-pci"):
+    def __init__(self, qemu_cmdline, nic_model = "virtio-net-pci",
+                 nic_bridge: str = None):
         # Here we initialize part of the command line; the second part
         # is generated in on(), since the pieces we need are only
         # known at that time [e.g. network information, images to load].
@@ -443,6 +468,7 @@ class pc(ttbl.power.daemon_c,
         self.paranoid_get_samples = 1
         self.paranoid = True
         ttbl.images.impl2_c.__init__(self)
+        self.nic_bridge = nic_bridge
         self.upid_set(
             "QEMU virtual machine",
             name = "qemu",
@@ -680,7 +706,11 @@ class pc(ttbl.power.daemon_c,
             target.tunnel.allowed_local_ports.add(("127.0.0.1", "tcp",
                                                    tcp_port_base + 1))
 
-        self.cmdline_extra = []
+        self.pass_fds = [ ]
+        self.cmdline_extra = [
+            # https://github.com/tianocore/edk2/discussions/11348
+            "-device", "virtio-rng-pci",
+        ]
         image_keys = target.fsdb.keys("qemu-image-*")
 
         # Verify the safety of these images
@@ -751,6 +781,27 @@ class pc(ttbl.power.daemon_c,
         #   drivers/ethernet/Kconfig.smsc911x:13:config ETH_NIC_MODEL$
         #   drivers/ethernet/Kconfig.stellaris:15:config ETH_NIC_MODEL$
         #   drivers/ethernet/Kconfig.e1000:16:config ETH_NIC_MODEL$
+
+        nic_bridge_fd = None
+        if self.nic_bridge:
+            # bridge made with macvtap, needs to be opened with a file
+            # descriptor, kinda messy
+            ifindex = int(open(f"/sys/class/net/{self.nic_bridge}/ifindex").read())
+            nic_bridge_fd = os.open(f"/dev/tap{ifindex}", os.O_RDWR)
+            nic_model = commonl.name_make_safe(
+                target.fsdb.get("qemu-model",
+                                self.nic_model))
+            # this needs to use the MAC address of the bridge device
+            mac_addr = open(f"/sys/class/net/{self.nic_bridge}/address").read().strip()
+            self.cmdline_extra += [
+                # FIXME: macaddr
+                "-device", f"{nic_model},netdev=net_{self.nic_bridge},mac={mac_addr}",
+                "-netdev", f"tap,id=net_{self.nic_bridge},fd={nic_bridge_fd}"
+            ]
+            # note we have to subprocess with pass_fds=[fd] to pass
+            # the file descriptor to QEMU, see
+            self.pass_fds.append(nic_bridge_fd)
+
         interconnect_data = target.property_get("interconnects")
 
         bridge_names_allocation = set()
