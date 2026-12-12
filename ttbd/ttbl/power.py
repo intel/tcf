@@ -1558,6 +1558,11 @@ class daemon_c(impl_c):
     the target's keywords. This process is currently a wee messy,
     since it just brings the whole inventory and in most cases there
     is no need for all of it.
+
+    Drivers overloading :meth:`on` can set *self.pass_fds* to a list
+    of file descriptors that will be passed to the daemon when
+    starting it. See :python:`subprocess.Popen` for more information.
+
     """
     #: KEY=VALUE to add to the environment
     #: Keywords to add for templating the arguments
@@ -1651,6 +1656,9 @@ class daemon_c(impl_c):
         assert isinstance(mkpidfile, bool)
         self.mkpidfile = mkpidfile
         self.close_fds = close_fds
+        #: File descriptors to pass to the subprocess during :meth:`on`.
+        #: Always reset at the beginning of your overloade :meth:`on`.
+        self.pass_fds = []
         self.stdin = None
         self.kill_before_on = kill_before_on
         #: Name template for the file to use to dump the process's
@@ -1793,7 +1801,9 @@ class daemon_c(impl_c):
 
         try:
             p = subprocess.Popen(_cmdline, env = env, cwd = target.state_dir,
-                                 stdout = stderrf, close_fds = self.close_fds,
+                                 stdout = stderrf,
+                                 close_fds = self.close_fds,
+                                 pass_fds = self.pass_fds,
                                  stdin = self.stdin,
                                  stderr = subprocess.STDOUT, bufsize = 0,
                                  shell = False,
