@@ -100,8 +100,8 @@ class User(object):
                 # because the directory is corrupted or something,
                 # we'd rather an admin looks at it
                 raise RuntimeError(
-                    f'{path_s} exists but it is not a directory, please'
-                     'consider erase it so ttbl/user_control can create it'
+                    f'{path_s} exists but it is not a directory, please '
+                     'consider erasing it so ttbl/user_control can create it '
                      'properly'
                 )
         try:

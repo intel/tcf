@@ -16,7 +16,7 @@ will tell the lint-all core to call the linting function
 :function:`lint_tcfverify` for the whole tree--which just invokes TCF
 with the parameters specified in the *tcs* dictionary.
 
-To decice what we have to run, we pass each changed file through a
+To decide what we have to run, we pass each changed file through a
 list of scanners; example in here is the Zephyr scanner only, but more
 scanners can be added in other .lint.tcfXYZ.py scripts that will be
 loaded by lint-all after loading this one (they need to sort after so
