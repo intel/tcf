@@ -2148,7 +2148,7 @@ With the TCF client, use the *tcf store-ls TARGETNAME* command.
 GET /store/list [ARGUMENTS] -> DICTIONARY
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-(note this is version 1 of the call, superseeded by version 2, *list2*
+(note this is version 1 of the call, superseded by version 2, *list2*
 described above)
 
 List files in user’s storage or global storage and their digital

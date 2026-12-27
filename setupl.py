@@ -10,8 +10,8 @@
 #  - symlinks don't work because the bdist_rpm MANIFEST doesn't
 #    dereference
 #
-#  - importing by manipulating the sys.path doesn't work because them
-#    when packaging the toplevel setupl.py is not incldued in the
+#  - importing by manipulating the sys.path doesn't work because
+#    when packaging the toplevel setupl.py is not included in the
 # subpackages
 #
 # So rules:

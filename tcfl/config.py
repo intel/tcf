@@ -62,7 +62,7 @@ server_sus_domains = {
 #: - ca_path (str): path to certificates
 urls = []
 
-# FIXME: eventually this and urls  will be superseeded with a proper
+# FIXME: eventually this and urls  will be superseded with a proper
 # list/dict of server objects; temporary workaround that allows us to
 # have origins for the time being. Hack. Horrible hack
 urls_data = collections.defaultdict(dict)
@@ -171,7 +171,7 @@ def load(config_path = None, config_files = None,
 
     :param config_files: list of extra config files to load
     :param str state_path: (optional) path where to store state
-    :param bool ignore_ssl: (optional) wether to ignore SSL
+    :param bool ignore_ssl: (optional) whether to ignore SSL
         verification or not (useful for self-signed certs)
 
     """
@@ -224,7 +224,7 @@ def setup(*args,
         tcfl.tc.tc_c.runid_visible = ""
     else:
         tcfl.tc.tc_c.runid_visible = runid
-    # Do a partial initialzation of the testcase management system so
+    # Do a partial initialization of the testcase management system so
     # the only testcase object declared, tcfl.tc.tc_global reflects
     # all the info
     tcfl.tc.tc_c.tmpdir = "tmp"

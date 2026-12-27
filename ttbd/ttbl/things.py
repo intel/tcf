@@ -15,7 +15,7 @@ For example, you can have a target that implements a USB disk being
 connected to another via USB.
 
 The interface to the target is the :class:`ttbl.things.interface`,
-which delegates on the the different *thing* drivers
+which delegates on the different *thing* drivers
 (:class:`ttbl.things.impl_c`) the implementation of the methodology to
 plug or unplug the targets.
 
@@ -111,11 +111,11 @@ class interface(ttbl.tt_interface):
     Define how to plug things (targets) into other targets
 
     A thing is a target that can be, in any form, connected to another
-    target. For example, a USB device to a host, where both the US
+    target. For example, a USB device to a host, where both the USB
     device and host are targets. This is so that we can make sure
     they are owned by someone before plugging, as it can alter state.
 
-    For the specificatio of *impls* and *kwimpls*, see
+    For the specification of *impls* and *kwimpls*, see
     :func:`ttbl.tt_interface.impls_set`, taking into account all
     implementations need to be objects derived from
     :class:`ttbl.things.impl_c`.
@@ -191,8 +191,8 @@ class interface(ttbl.tt_interface):
         """
         Unplug *thing* from *target*
 
-        The user who is unplugging must own this target, but don't
-        necessary need to own the thing.
+        The user who is unplugging must own this target, but doesn't
+        necessarily need to own the thing.
 
         Note that when you release the target, all the things
         connected to it are released, even if you don't own the
